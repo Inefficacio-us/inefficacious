@@ -1,0 +1,32 @@
+---
+layout: layouts/default.njk
+---
+
+<article>
+  <header>
+    <p><time>{{ date | readableDate }}</time></p>
+    {% if modified %}
+      <p><small>Last modified: {{ modified | readableDate }}</small></p>
+    {% endif %}
+    <h1>{{ title }}</h1>
+    
+    {% if image %}
+      <img src="{{ image }}" alt="{{ title }}" style="max-width: 100%;">
+    {% endif %}
+    
+    {% if tags.length > 1 %}
+      <p>
+        <small>
+          Tags: 
+          {% for tag in tags %}
+            {% if tag != "article" %}
+              <a href="/tags/#{{ tag }}">{{ tag }}</a>{% if not loop.last %}, {% endif %}
+            {% endif %}
+          {% endfor %}
+        </small>
+      </p>
+    {% endif %}
+  </header>
+  
+  {{ content | safe }}
+</article>

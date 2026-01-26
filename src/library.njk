@@ -1,0 +1,24 @@
+---
+layout: layouts/default.njk
+title: Library
+---
+
+<h1>Library</h1>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 1rem;">
+  {% for book in collections.books %}
+    <a href="{{ book.url }}" style="text-decoration: none;">
+      {% if book.data.coverImage %}
+        <img src="{{ book.data.coverImage }}" alt="{{ book.data.title }}" style="width: 100%; height: auto; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+      {% else %}
+        <div style="width: 100%; aspect-ratio: 2/3; background: #f0f0f0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 1rem;">
+          <small>{{ book.data.title }}</small>
+        </div>
+      {% endif %}
+    </a>
+  {% endfor %}
+</div>
+
+{% if collections.books.length == 0 %}
+  <p><em>No books yet.</em></p>
+{% endif %}

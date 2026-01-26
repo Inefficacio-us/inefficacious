@@ -1,0 +1,9 @@
+{# Book card view for feed display #}
+<article>
+  <p><time>{{ item.data.date | readableDate }}</time></p>
+  {% if item.data.coverImage %}
+    <img src="{{ item.data.coverImage }}" alt="{{ item.data.title }}" style="max-width: 200px;">
+  {% endif %}
+  <p><a href="{{ item.url }}">{{ item.data.title }}</a> has been added to the library!</p>
+  <hr>
+</article>

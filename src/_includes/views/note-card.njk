@@ -1,0 +1,20 @@
+{# Note card view for feed display #}
+<article>
+  <p>{{ item.templateContent | safe }}</p>
+  
+  {% if item.data.tags.length > 1 %}
+    <p>
+      <small>
+        Tags: 
+        {% for tag in item.data.tags %}
+          {% if tag != "note" %}
+            <a href="/tags/#{{ tag }}">{{ tag }}</a>{% if not loop.last %}, {% endif %}
+          {% endif %}
+        {% endfor %}
+      </small>
+    </p>
+  {% endif %}
+  
+  <p><small><a href="{{ item.url }}">{{ item.data.date | readableDate }}</a></small></p>
+  <hr>
+</article>

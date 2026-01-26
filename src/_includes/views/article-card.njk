@@ -1,0 +1,26 @@
+{# Article card view for feed display #}
+<article>
+  <p><time>{{ item.data.date | readableDate }}</time></p>
+  <h3><a href="{{ item.url }}">{{ item.data.title }}</a></h3>
+  
+  {% if item.data.image %}
+    <img src="{{ item.data.image }}" alt="{{ item.data.title }}" style="max-width: 100%;">
+  {% endif %}
+  
+  {% if item.data.tags.length > 1 %}
+    <p>
+      <small>
+        Tags: 
+        {% for tag in item.data.tags %}
+          {% if tag != "article" %}
+            <a href="/tags/#{{ tag }}">{{ tag }}</a>{% if not loop.last %}, {% endif %}
+          {% endif %}
+        {% endfor %}
+      </small>
+    </p>
+  {% endif %}
+  
+  <p>{{ item.templateContent | truncate(500) | safe }}</p>
+  <p><a href="{{ item.url }}">Read more →</a></p>
+  <hr>
+</article>

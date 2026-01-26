@@ -1,0 +1,80 @@
+---
+layout: layouts/default.njk
+title: Tags
+---
+
+<!-- TODO: 
+- Replace 'Posts by tag' with A,B,C... headers and their respective tags
+- Each tag gets a unique page. Link tags to /tags/<tag>. 
+-->
+
+<!-- Styling for tag nav bar -->
+<style>
+nav {
+    text-align: center;
+}
+.tag-nav {
+  text-decoration: none;
+  padding: 0.2rem 0.5rem;
+  border-radius: 3px;
+  font-size: 1.5em;
+}
+</style>
+
+{% for tag in collections.allTags %}
+{% set firstChar = tag.tag | upper | slice(0,1) %}
+<h3>{{ firstChar }}</h3>
+{% endfor %}
+
+<h1>Tags</h1>
+
+<nav>
+  {% for letter in "#abcdefghijklmnopqrstuvwxyz" %}
+    <a class="tag-nav" href="#{{ letter }}">{{ letter }}</a>
+  {% endfor %}
+</nav>
+
+{% for letter in "#abcdefghijklmnopqrstuvwxyz" %}
+    <h3>{{ letter | upper  }}</h3>
+    {% for tagData in collections.allTags %}
+      {% set firstChar = tagData.tag | upper | slice(0, 1) %}
+      {% if firstChar != letter | upper %}
+          <p>
+            <a href="#tag-{{ tagData.tag }}">{{ tagData.tag }}</a> ({{ tagData.count }})
+          </p>
+      {% endif %}
+      
+    {% endfor %}
+{% endfor %}
+
+
+{% if collections.allTags.length == 0 %}
+  <p><em>No tags yet.</em></p>
+{% endif %}
+
+<hr style="margin: 3rem 0;">
+
+<h2>Posts by Tag</h2>
+
+{% for tagData in collections.allTags %}
+  <section id="tag-{{ tagData.tag }}" style="margin-bottom: 3rem;">
+    <h3>{{ tagData.tag }} ({{ tagData.count }})</h3>
+    <ul>
+      {% for item in collections.all %}
+        {% if item.data.tags and item.data.tags.includes(tagData.tag) %}
+          <li>
+            <a href="{{ item.url }}">
+              {% if item.data.title %}
+                {{ item.data.title }}
+              {% elif item.data.displayName %}
+                {{ item.data.displayName }}
+              {% else %}
+                {{ item.templateContent | truncate(60) }}
+              {% endif %}
+            </a>
+          </li>
+        {% endif %}
+      {% endfor %}
+    </ul>
+  </section>
+{% endfor %}

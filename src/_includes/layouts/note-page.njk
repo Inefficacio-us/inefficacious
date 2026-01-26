@@ -1,0 +1,28 @@
+---
+layout: layouts/default.njk
+---
+
+<article>
+  <header>
+    <p><time>{{ date | readableDate }}</time></p>
+    
+    {% if tags.length > 1 %}
+      <p>
+        <small>
+          Tags: 
+          {% for tag in tags %}
+            {% if tag != "note" %}
+              <a href="/tags/#{{ tag }}">{{ tag }}</a>{% if not loop.last %}, {% endif %}
+            {% endif %}
+          {% endfor %}
+        </small>
+      </p>
+    {% endif %}
+  </header>
+  
+  {{ content | safe }}
+  
+  <footer>
+    <p><small>Permalink: <a href="{{ page.url }}">{{ page.url }}</a></small></p>
+  </footer>
+</article>

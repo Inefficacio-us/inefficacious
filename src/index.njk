@@ -1,0 +1,22 @@
+---
+layout: layouts/default.njk
+title: Home
+---
+
+<h1>Recent Activity</h1>
+
+{% for item in collections.feedItems.slice(0, 5) %}
+  {% if item.data.tags.includes('article') %}
+    {% include "views/article-card.njk" %}
+  {% elif item.data.tags.includes('note') %}
+    {% include "views/note-card.njk" %}
+  {% elif item.data.tags.includes('book') %}
+    {% include "views/book-card.njk" %}
+  {% elif item.data.tags.includes('index') %}
+    {% include "views/index-card.njk" %}
+  {% endif %}
+{% endfor %}
+
+{% if collections.feedItems.length > 5 %}
+  <p><em>Showing 5 most recent items. Browse <a href="/tags/">tags</a> to see more.</em></p>
+{% endif %}

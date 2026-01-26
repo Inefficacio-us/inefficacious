@@ -1,0 +1,22 @@
+---
+layout: layouts/default.njk
+title: Links
+---
+
+<h1>Links</h1>
+
+<table>
+  <tbody>
+    {% for bookmark in collections.bookmarks %}
+      <tr>
+        <td style="white-space: nowrap;">{{ bookmark.data.date | shortDate }}</td>
+        <td><a href="{{ bookmark.data.targetURL }}" target="_blank" rel="noopener">{{ bookmark.data.displayName }}</a></td>
+        <td>{{ bookmark.data.description }}</td>
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+{% if collections.bookmarks.length == 0 %}
+  <p><em>No bookmarks yet.</em></p>
+{% endif %}
