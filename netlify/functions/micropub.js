@@ -23,24 +23,42 @@ function slugify(text) {
 // Verify IndieAuth token
 async function verifyToken(token) {
   try {
+    // Send GET request with Authorization header
     const response = await fetch('https://tokens.indieauth.com/token', {
+      method: 'GET',
       headers: {
         'Authorization': `Bearer ${token}`,
         'Accept': 'application/json'
       }
     });
 
-    if (!response.ok) return null;
+    console.log('Token verification response status:', response.status);
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error('Token verification failed:', response.status, errorText);
+      return null;
+    }
 
     const data = await response.json();
+    console.log('Token data received:', JSON.stringify(data));
+
+    // Normalize URLs for comparison (remove trailing slash)
+    const normalizeUrl = (url) => url.replace(/\/$/, '');
+    const tokenMe = normalizeUrl(data.me);
+    const expectedMe = normalizeUrl(process.env.INDIE_AUTH_ME);
+
+    console.log('Comparing:', tokenMe, 'vs', expectedMe);
+
     // Verify the token is for your domain
-    if (data.me !== process.env.INDIE_AUTH_ME) {
+    if (tokenMe !== expectedMe) {
+      console.error('Token me mismatch:', tokenMe, 'expected:', expectedMe);
       return null;
     }
 
     return data;
   } catch (error) {
-    console.error('Token verification failed:', error);
+    console.error('Token verification error:', error);
     return null;
   }
 }
@@ -80,22 +98,22 @@ async function handleCreate(properties) {
   // Determine post type and create appropriate file
   if (properties['bookmark-of'] || properties.url) {
     // Bookmark/Link
-    postType = 'bookmark';
+    postType = 'link';
     const id = generateId();
-    filename = `bookmarks/${id}.md`;
+    filename = `links/${id}.md`;
 
-    const title = properties.name?.[0] || 'Untitled Bookmark';
+    const title = properties.name?.[0] || 'Untitled Link';
     const url = properties['bookmark-of']?.[0] || properties.url?.[0];
     const description = properties.content?.[0] || properties.summary?.[0] || '';
-    const tags = ['bookmark', ...(properties.category || [])];
+    const tags = ['link', ...(properties.category || [])];
 
     frontmatter = `---
-layout: layouts/note-page.njk
+layout: layout.njk
 title: ${title}
 date: ${date}
 tags:
 ${tags.map(tag => `    - ${tag}`).join('\n')}
-targetURL: ${url}
+link_url: ${url}
 ---
 
 ${description}`;
@@ -111,12 +129,11 @@ ${description}`;
     const tags = ['article', ...(properties.category || [])];
 
     frontmatter = `---
-layout: layouts/article-page.njk
+layout: layout.njk
 title: ${title}
 date: ${date}
 tags:
 ${tags.map(tag => `    - ${tag}`).join('\n')}
-permalink: /${slug}/
 ---
 
 ${content}`;
@@ -129,17 +146,15 @@ ${content}`;
 
     const content = properties.content?.[0] || '';
     const tags = ['note', ...(properties.category || [])];
-
-    // Generate a title from content
+      // Generate a title from content
     const title = content.substring(0, 50).replace(/\n/g, ' ').trim() + '...';
 
     frontmatter = `---
-layout: layouts/note-page.njk
+layout: layout.njk
 title: ${title}
 date: ${date}
 tags:
 ${tags.map(tag => `    - ${tag}`).join('\n')}
-permalink: /${id}/
 ---
 
 ${content}`;
@@ -210,7 +225,12 @@ exports.handler = async (event, context) => {
   if (event.httpMethod === 'POST') {
     // Verify authorization
     const authHeader = event.headers.authorization;
+
+    console.log('Received POST request');
+    console.log('Authorization header present:', !!authHeader);
+
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      console.error('No valid authorization header');
       return {
         statusCode: 401,
         headers,
@@ -219,15 +239,20 @@ exports.handler = async (event, context) => {
     }
 
     const token = authHeader.substring(7);
+    console.log('Token extracted, length:', token.length);
+
     const tokenData = await verifyToken(token);
 
     if (!tokenData) {
+      console.error('Token verification returned null');
       return {
         statusCode: 403,
         headers,
         body: 'Forbidden: Invalid token'
       };
     }
+
+    console.log('Token verified successfully for:', tokenData.me);
 
     // Parse the request body
     let properties;
