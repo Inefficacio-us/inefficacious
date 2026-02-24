@@ -1,167 +1,169 @@
-const fetch = require('node-fetch');
+t fetch = require(‘node-fetch’);
 
 // Helper to generate random ID
 function generateId(length = 6) {
-  const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
-  let result = '';
-  for (let i = 0; i < length; i++) {
-    result += chars.charAt(Math.floor(Math.random() * chars.length));
-  }
-  return result;
+const chars = ‘abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ’;
+let result = ‘’;
+for (let i = 0; i < length; i++) {
+result += chars.charAt(Math.floor(Math.random() * chars.length));
+}
+return result;
 }
 
 // Helper to create slug from title
 function slugify(text) {
-  return text
-    .toLowerCase()
-    .replace(/[^\w\s-]/g, '')
-    .replace(/\s+/g, '-')
-    .replace(/-+/g, '-')
-    .trim();
+return text
+.toLowerCase()
+.replace(/[^\w\s-]/g, ‘’)
+.replace(/\s+/g, ‘-’)
+.replace(/-+/g, ‘-’)
+.trim();
 }
 
 // Verify IndieAuth token
 async function verifyToken(token) {
-  try {
-    // Send GET request with Authorization header
-    const response = await fetch('https://tokens.indieauth.com/token', {
-      method: 'GET',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Accept': 'application/json'
-      }
-    });
+try {
+// Send GET request with Authorization header
+const response = await fetch(‘https://tokens.indieauth.com/token’, {
+method: ‘GET’,
+headers: {
+‘Authorization’: `Bearer ${token}`,
+‘Accept’: ‘application/json’
+}
+});
 
-    console.log('Token verification response status:', response.status);
+console.log('Token verification response status:', response.status);
 
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error('Token verification failed:', response.status, errorText);
-      return null;
-    }
+if (!response.ok) {
+  const errorText = await response.text();
+  console.error('Token verification failed:', response.status, errorText);
+  return null;
+}
 
-    const data = await response.json();
-    console.log('Token data received:', JSON.stringify(data));
+const data = await response.json();
+console.log('Token data received:', JSON.stringify(data));
 
-    // Normalize URLs for comparison (remove trailing slash)
-    const normalizeUrl = (url) => url.replace(/\/$/, '');
-    const tokenMe = normalizeUrl(data.me);
-    const expectedMe = normalizeUrl(process.env.INDIE_AUTH_ME);
+// Normalize URLs for comparison (remove trailing slash)
+const normalizeUrl = (url) => url.replace(/\/$/, '');
+const tokenMe = normalizeUrl(data.me);
+const expectedMe = normalizeUrl(process.env.INDIE_AUTH_ME);
 
-    console.log('Comparing:', tokenMe, 'vs', expectedMe);
+console.log('Comparing:', tokenMe, 'vs', expectedMe);
 
-    // Verify the token is for your domain
-    if (tokenMe !== expectedMe) {
-      console.error('Token me mismatch:', tokenMe, 'expected:', expectedMe);
-      return null;
-    }
+// Verify the token is for your domain
+if (tokenMe !== expectedMe) {
+  console.error('Token me mismatch:', tokenMe, 'expected:', expectedMe);
+  return null;
+}
 
-    return data;
-  } catch (error) {
-    console.error('Token verification error:', error);
-    return null;
-  }
+return data;
+
+} catch (error) {
+console.error(‘Token verification error:’, error);
+return null;
+}
 }
 
 // Create content file via GitHub API
 async function createFile(filename, content, message) {
-  const path = `src/content/${filename}`;
-  const url = `https://api.github.com/repos/${process.env.GITHUB_REPO}/contents/${path}`;
+const path = `src/content/${filename}`;
+const url = `https://api.github.com/repos/${process.env.GITHUB_REPO}/contents/${path}`;
 
-  const response = await fetch(url, {
-    method: 'PUT',
-    headers: {
-      'Authorization': `token ${process.env.GITHUB_TOKEN}`,
-      'Content-Type': 'application/json',
-      'Accept': 'application/vnd.github.v3+json'
-    },
-    body: JSON.stringify({
-      message,
-      content: Buffer.from(content).toString('base64'),
-      branch: 'main'
-    })
-  });
+const response = await fetch(url, {
+method: ‘PUT’,
+headers: {
+‘Authorization’: `token ${process.env.GITHUB_TOKEN}`,
+‘Content-Type’: ‘application/json’,
+‘Accept’: ‘application/vnd.github.v3+json’
+},
+body: JSON.stringify({
+message,
+content: Buffer.from(content).toString(‘base64’),
+branch: ‘main’
+})
+});
 
-  if (!response.ok) {
-    const error = await response.text();
-    throw new Error(`GitHub API error: ${error}`);
-  }
+if (!response.ok) {
+const error = await response.text();
+throw new Error(`GitHub API error: ${error}`);
+}
 
-  return await response.json();
+return await response.json();
 }
 
 // Handle Micropub create request
 async function handleCreate(properties) {
-  const date = new Date().toISOString();
-  let postType, filename, frontmatter, postContent;
+const date = new Date().toISOString();
+let postType, filename, frontmatter, postContent;
 
-  // Determine post type and create appropriate file
-  if (properties['bookmark-of'] || properties.url) {
-    // Bookmark/Link
-    postType = 'link';
-    const id = generateId();
-    filename = `links/${id}.md`;
+// Determine post type and create appropriate file
+if (properties[‘bookmark-of’] || properties.url) {
+// Bookmark/Link
+postType = ‘link’;
+const id = generateId();
+filename = `links/${id}.md`;
 
-    const title = properties.name?.[0] || 'Untitled Link';
-    const url = properties['bookmark-of']?.[0] || properties.url?.[0];
-    const description = properties.content?.[0] || properties.summary?.[0] || '';
-    const tags = ['link', ...(properties.category || [])];
+const title = properties.name?.[0] || 'Untitled Link';
+const url = properties['bookmark-of']?.[0] || properties.url?.[0];
+const description = properties.content?.[0] || properties.summary?.[0] || '';
+const tags = ['link', ...(properties.category || [])];
 
-    frontmatter = `---
-layout: layout.njk
+frontmatter = `---
+
+## layout: layout.njk
 title: ${title}
 date: ${date}
 tags:
-${tags.map(tag => `    - ${tag}`).join('\n')}
+${tags.map(tag => `    - ${tag}`).join(’\n’)}
 link_url: ${url}
----
 
 ${description}`;
 
-  } else if (properties.name) {
-    // Article (has title)
-    postType = 'article';
-    const title = properties.name[0];
-    const slug = slugify(title);
-    filename = `articles/${slug}.md`;
+} else if (properties.name) {
+// Article (has title)
+postType = ‘article’;
+const title = properties.name[0];
+const slug = slugify(title);
+filename = `articles/${slug}.md`;
 
-    const content = properties.content?.[0] || '';
-    const tags = ['article', ...(properties.category || [])];
+const content = properties.content?.[0] || '';
+const tags = ['article', ...(properties.category || [])];
 
-    frontmatter = `---
-layout: layout.njk
+frontmatter = `---
+
+## layout: layout.njk
 title: ${title}
 date: ${date}
 tags:
-${tags.map(tag => `    - ${tag}`).join('\n')}
----
+${tags.map(tag => `    - ${tag}`).join(’\n’)}
 
 ${content}`;
 
-  } else {
-    // Note (no title)
-    postType = 'note';
-    const id = generateId();
-    filename = `notes/${id}.md`;
+} else {
+// Note (no title)
+postType = ‘note’;
+const id = generateId();
+filename = `notes/${id}.md`;
 
-    const content = properties.content?.[0] || '';
-    const tags = ['note', ...(properties.category || [])];
-      // Generate a title from content
-    const title = content.substring(0, 50).replace(/\n/g, ' ').trim() + '...';
+const content = properties.content?.[0] || '';
+const tags = ['note', ...(properties.category || [])];
 
-    frontmatter = `---
-layout: layout.njk
+// Generate a title from content
+const title = content.substring(0, 50).replace(/\n/g, ' ').trim() + '...';
+
+frontmatter = `---
+
+## layout: layout.njk
 title: ${title}
 date: ${date}
 tags:
-${tags.map(tag => `    - ${tag}`).join('\n')}
----
+${tags.map(tag => `    - ${tag}`).join(’\n’)}
 
 ${content}`;
-  }
+}
 
-  // Create the file
-  const result = await createFile(
+// Create the file
+const result = await createFile(
     filename,
     frontmatter,
     `Micropub: Create ${postType}`
